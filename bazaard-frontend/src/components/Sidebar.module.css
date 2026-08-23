@@ -1,0 +1,79 @@
+.sidebar {
+  background: #080034;
+  padding: 1.5rem 1rem;
+  box-sizing: border-box;
+  min-height: 100vh;
+  transition: width 0.3s ease;
+  position: relative;
+}
+
+.sidebar.open {
+  width: 240px;
+}
+
+.sidebar.closed {
+  width: 80px;
+}
+
+.toggleBtn {
+  background: none;
+  border: none;
+  color: #a1a1aa;
+  font-size: 1.5rem;
+  cursor: pointer;
+  padding: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.toggleBtn:hover {
+  color: white;
+}
+
+.logo {
+  color: white;
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0 0 2rem 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar.closed .logo {
+  font-size: 0;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.link {
+  color: #a1a1aa;
+  text-decoration: none;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.link:hover {
+  background: #2a2640;
+  color: white;
+}
+
+.active {
+  background: #6d5ef0;
+  color: white;
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.sidebar.closed .label {
+  display: none;
+}

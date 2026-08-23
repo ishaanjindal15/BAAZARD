@@ -1,0 +1,26 @@
+.card {
+  background: rgb(253, 253, 253);
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  border: 1px solid #eee;
+}
+
+.title {
+  color: #464748;
+  font-size: 0.875rem;
+  margin: 0 0 0.5rem 0;
+}
+
+.value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin: 0 0 0.75rem 0;
+  color: black;
+}
+
+.change {
+  color: #10823a;
+  font-size: 0.8rem;
+  margin: 0;
+}
