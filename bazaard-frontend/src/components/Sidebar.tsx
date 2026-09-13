@@ -9,6 +9,7 @@ const links = [
   { label: 'Orders', path: '/seller/orders' },
   { label: 'Payments', path: '/seller/payments' },
   { label: 'Analytics', path: '/seller/analytics' },
+  { label: 'Returns', path: '/seller/returns' },
   { label: 'Settings', path: '/seller/settings' },
 ]
 
