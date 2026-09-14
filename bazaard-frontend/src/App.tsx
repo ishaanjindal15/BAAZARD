@@ -1,7 +1,8 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout'
 import Dashboard from './pages/seller/Dashboard'
 import Products from './pages/seller/Products'
+import Landing from './pages/Landing'
 
 function App() {
   return (
@@ -23,7 +24,7 @@ function App() {
             </Layout>
           }
         />
-        <Route path="/" element={<Navigate to="/seller/dashboard" />} />
+        <Route path="/" element={<Landing />} />
       </Routes>
     </BrowserRouter>
   )
