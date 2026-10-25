@@ -1,6 +1,12 @@
 import styles from './InventoryAlerts.module.css'
 
-function InventoryAlerts({ data }) {
+type InventoryAlert = {
+  product: string
+  stock: number
+  status: string
+}
+
+function InventoryAlerts({ data = [] }: { data?: InventoryAlert[] }) {
   return (
     <div className={styles.container}>
       <div className={styles.header}>
@@ -9,15 +15,19 @@ function InventoryAlerts({ data }) {
       </div>
 
       <div className={styles.alertsList}>
-        {data.map((alert, index) => (
-          <div key={index} className={styles.alertItem}>
-            <div className={styles.productInfo}>
-              <p className={styles.productName}>{alert.product}</p>
-              <p className={styles.stock}>Stock: {alert.stock}</p>
+        {data.length === 0 ? (
+          <p>No inventory alerts.</p>
+        ) : (
+          data.map((alert, index) => (
+            <div key={`${alert.product}-${index}`} className={styles.alertItem}>
+              <div className={styles.productInfo}>
+                <p className={styles.productName}>{alert.product}</p>
+                <p className={styles.stock}>Stock: {alert.stock}</p>
+              </div>
+              <span className={styles.badge}>{alert.status}</span>
             </div>
-            <span className={styles.badge}>{alert.status}</span>
-          </div>
-        ))}
+          ))
+        )}
       </div>
     </div>
   )

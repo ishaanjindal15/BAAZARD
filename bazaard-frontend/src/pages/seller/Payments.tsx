@@ -17,7 +17,7 @@ interface Payment {
   date: string;
 }
 
-const API_URL = "http://localhost:5001/api";
+const API_URL = (import.meta.env.VITE_API_URL as string) || "http://localhost:5001/api";
 
 function Payments() {
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -70,7 +70,7 @@ function Payments() {
 
   const fetchPayments = async () => {
     try {
-      const response = await fetch(`${API_URL}/payments`);
+      const response = await fetch(`${API_URL}/payments`, { credentials: "include" });
 
       if (!response.ok) {
         throw new Error("Failed to fetch payments");
@@ -128,6 +128,7 @@ function Payments() {
         `${API_URL}/payments/create-order`,
         {
           method: "POST",
+          credentials: "include",
           headers: {
             "Content-Type": "application/json",
           },
@@ -191,6 +192,7 @@ function Payments() {
               `${API_URL}/payments/verify`,
               {
                 method: "POST",
+                credentials: "include",
                 headers: {
                   "Content-Type": "application/json",
                 },

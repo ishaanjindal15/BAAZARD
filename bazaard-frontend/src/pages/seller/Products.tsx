@@ -1,23 +1,45 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import ProductTable from '../../components/ProductTable'
 import ProductForm from '../../components/ProductForm'
+import { createProduct, getProducts } from '../../services/productService'
+import type { Product } from '../../types/product'
 import styles from './Products.module.css'
 
-const initialProducts = [
-  { id: 1, name: 'Wireless Earbuds', price: '₹3,999', stock: 8, category: 'Electronics' },
-  { id: 2, name: 'Smart Watch', price: '₹2,499', stock: 12, category: 'Electronics' },
-  { id: 3, name: 'Backpack', price: '₹1,299', stock: 5, category: 'Bags' },
-  { id: 4, name: 'Sneakers', price: '₹2,999', stock: 15, category: 'Footwear' },
-]
-
 function Products() {
-  const [products, setProducts] = useState(initialProducts)
+  const [products, setProducts] = useState<Product[]>([])
   const [showForm, setShowForm] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  function handleAddProduct(newProduct) {
-    const productWithId = { ...newProduct, id: products.length + 1 }
-    setProducts([...products, productWithId])
-    setShowForm(false)
+  const loadProducts = async () => {
+    try {
+      setLoading(true)
+      const response = await getProducts({ page: 1, limit: 50 })
+      setProducts(response.products)
+      setError('')
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Unable to load products')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void loadProducts()
+  }, [])
+
+  async function handleAddProduct(newProduct: Partial<Product>) {
+    try {
+      await createProduct({
+        ...newProduct,
+        price: Number(newProduct.price || 0),
+        stock: Number(newProduct.stock || 0),
+      })
+      await loadProducts()
+      setShowForm(false)
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : 'Unable to save product')
+    }
   }
 
   return (
@@ -32,7 +54,12 @@ function Products() {
         </button>
       </div>
 
-      <ProductTable products={products} />
+      {error && <p>{error}</p>}
+      {loading ? (
+        <p>Loading products...</p>
+      ) : (
+        <ProductTable products={products} />
+      )}
 
       {showForm && (
         <ProductForm onSave={handleAddProduct} onClose={() => setShowForm(false)} />

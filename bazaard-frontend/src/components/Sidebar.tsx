@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/useAuth'
 import styles from './Sidebar.module.css'
 
 const links = [
@@ -15,6 +16,19 @@ const links = [
 
 function Sidebar() {
   const [isOpen, setIsOpen] = useState(true)
+  const { logout } = useAuth()
+  const navigate = useNavigate()
+  const [logoutError, setLogoutError] = useState('')
+
+  const handleLogout = async () => {
+    setLogoutError('')
+    try {
+      await logout()
+      navigate('/login', { replace: true })
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : 'Unable to sign out')
+    }
+  }
 
   return (
     <aside className={`${styles.sidebar} ${isOpen ? styles.open : styles.closed}`}>
@@ -40,6 +54,10 @@ function Sidebar() {
           </NavLink>
         ))}
       </nav>
+      {logoutError && <p role="alert">{logoutError}</p>}
+      <button type="button" className={styles.logout} onClick={handleLogout}>
+        Sign out
+      </button>
     </aside>
   )
 }

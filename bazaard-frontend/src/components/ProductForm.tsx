@@ -1,9 +1,16 @@
-import { useState } from 'react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { generateProductListing } from '../services/aiService'
+import type { Product } from '../types/product'
 import styles from './ProductForm.module.css'
 
-function ProductForm({ onSave, onClose }) {
-  const [imageFile, setImageFile] = useState(null)
-  const [imagePreview, setImagePreview] = useState(null)
+type ProductFormProps = {
+  onSave: (product: Partial<Product>) => void | Promise<void>
+  onClose: () => void
+}
+
+function ProductForm({ onSave, onClose }: ProductFormProps) {
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [isGenerating, setIsGenerating] = useState(false)
   const [aiError, setAiError] = useState('')
   const [name, setName] = useState('')
@@ -11,10 +18,10 @@ function ProductForm({ onSave, onClose }) {
   const [price, setPrice] = useState('')
   const [stock, setStock] = useState('')
   const [description, setDescription] = useState('')
-  const [dimensions,setDimension] = useState('')
+  const [dimensions, setDimensions] = useState('')
 
-  function handleImageUpload(e) {
-    const file = e.target.files[0]
+  function handleImageUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
     if (file) {
       setImageFile(file)
       setImagePreview(URL.createObjectURL(file))
@@ -22,28 +29,18 @@ function ProductForm({ onSave, onClose }) {
   }
 
   async function handleGenerateWithAI() {
-    setIsGenerating(true)
-    setAiError('')
+    if (!imageFile) {
+      return
+    }
 
     try {
-      const formData = new FormData()
-      formData.append('photo', imageFile)
-
-      const response = await fetch('http://localhost:5001/api/products/generate-listing', {
-        method: 'POST',
-        body: formData,
-      })
-
-      if (!response.ok) {
-        throw new Error('AI request failed')
-      }
-
-      const listing = await response.json()
-
-      setName(listing.name)
-      setCategory(listing.category)
-      setDescription(listing.description)
-      setDimension(listing.dimensions)
+      setIsGenerating(true)
+      setAiError('')
+      const listing = await generateProductListing(imageFile)
+      setName(listing.name || '')
+      setCategory(listing.category || '')
+      setDescription(listing.description || '')
+      setDimensions(listing.dimensions || '')
     } catch (error) {
       console.error(error)
       setAiError('Could not generate listing. Try again.')
@@ -52,20 +49,22 @@ function ProductForm({ onSave, onClose }) {
     }
   }
 
-  function handleSubmit(e) {
-    e.preventDefault()
-    onSave({
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void onSave({
       name,
       category,
-      price: `₹${price}`,
+      price: Number(price),
       stock: Number(stock),
       description,
+      images: imagePreview ? [imagePreview] : [],
+      dimensions,
     })
   }
 
   return (
     <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+      <div className={styles.modal} onClick={(event) => event.stopPropagation()}>
         <div className={styles.modalHeader}>
           <h2 className={styles.modalTitle}>Add New Product</h2>
           <button className={styles.closeBtn} onClick={onClose}>✕</button>
@@ -83,21 +82,10 @@ function ProductForm({ onSave, onClose }) {
                 </div>
               )}
             </label>
-            <input
-              id="productImage"
-              type="file"
-              accept="image/*"
-              onChange={handleImageUpload}
-              className={styles.hiddenInput}
-            />
+            <input id="productImage" type="file" accept="image/*" onChange={handleImageUpload} className={styles.hiddenInput} />
           </div>
 
-          <button
-            type="button"
-            className={styles.aiBtn}
-            onClick={handleGenerateWithAI}
-            disabled={!imageFile || isGenerating}
-          >
+          <button type="button" className={styles.aiBtn} onClick={() => void handleGenerateWithAI()} disabled={!imageFile || isGenerating}>
             {isGenerating ? '✨ Analyzing photo...' : '✨ Generate with AI'}
           </button>
 
@@ -105,75 +93,37 @@ function ProductForm({ onSave, onClose }) {
 
           <div className={styles.field}>
             <label>Product Name</label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Wireless Earbuds"
-              required
-            />
+            <input type="text" value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Wireless Earbuds" required />
           </div>
 
           <div className={styles.fieldRow}>
             <div className={styles.field}>
               <label>Category</label>
-              <input
-                type="text"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                placeholder="e.g. Electronics"
-                required
-              />
+              <input type="text" value={category} onChange={(event) => setCategory(event.target.value)} placeholder="e.g. Electronics" required />
             </div>
             <div className={styles.field}>
               <label>Price (₹)</label>
-              <input
-                type="number"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="0"
-                required
-              />
+              <input type="number" value={price} onChange={(event) => setPrice(event.target.value)} placeholder="0" required />
             </div>
             <div className={styles.field}>
               <label>Stock</label>
-              <input
-                type="number"
-                value={stock}
-                onChange={(e) => setStock(e.target.value)}
-                placeholder="0"
-                required
-              />
+              <input type="number" value={stock} onChange={(event) => setStock(event.target.value)} placeholder="0" required />
             </div>
           </div>
 
           <div className={styles.field}>
             <label>Description</label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe your product..."
-              rows={4}
-            />
+            <textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe your product..." rows={4} />
           </div>
 
           <div className={styles.field}>
             <label>Dimensions</label>
-            <textarea
-              value={dimensions}
-              onChange={(e) => setDimension(e.target.value)}
-              placeholder="Describe your product..."
-              rows={2}
-            />
+            <textarea value={dimensions} onChange={(event) => setDimensions(event.target.value)} placeholder="Describe your product..." rows={2} />
           </div>
 
           <div className={styles.actions}>
-            <button type="button" className={styles.cancelBtn} onClick={onClose}>
-              Cancel
-            </button>
-            <button type="submit" className={styles.saveBtn}>
-              Save Product
-            </button>
+            <button type="button" className={styles.cancelBtn} onClick={onClose}>Cancel</button>
+            <button type="submit" className={styles.saveBtn}>Save Product</button>
           </div>
         </form>
       </div>

@@ -1,8 +1,7 @@
+import { useEffect, useState } from 'react'
 import {
   LineChart,
   Line,
-  BarChart,
-  Bar,
   PieChart,
   Pie,
   Cell,
@@ -13,388 +12,224 @@ import {
   ResponsiveContainer,
   Legend,
 } from 'recharts'
-
+import request from '../../services/api'
 import styles from './Analytics.module.css'
 
-const revenueData = [
-  { day: 'Mon', revenue: 18000, profit: 7200 },
-  { day: 'Tue', revenue: 24000, profit: 9600 },
-  { day: 'Wed', revenue: 21000, profit: 8400 },
-  { day: 'Thu', revenue: 32000, profit: 12800 },
-  { day: 'Fri', revenue: 45000, profit: 18000 },
-  { day: 'Sat', revenue: 52000, profit: 20800 },
-  { day: 'Sun', revenue: 39000, profit: 15600 },
-]
+type DashboardMetric = {
+  title: string
+  value: string
+  change: string
+}
 
-const categoryData = [
-  { name: 'Electronics', value: 42 },
-  { name: 'Fashion', value: 25 },
-  { name: 'Home', value: 18 },
-  { name: 'Beauty', value: 10 },
-  { name: 'Others', value: 5 },
-]
+type DashboardResponse = {
+  stats: {
+    totalSales: DashboardMetric
+    orders: DashboardMetric
+    products: DashboardMetric
+    visitors: DashboardMetric
+  }
+  salesChart: Array<{ date: string; sales: number }>
+  topProducts: Array<{ name: string; price: string; sold: string; image: string }>
+  inventoryAlerts: Array<{ product: string; stock: number; status: string }>
+}
 
-const orderData = [
-  { day: 'Mon', orders: 32 },
-  { day: 'Tue', orders: 48 },
-  { day: 'Wed', orders: 41 },
-  { day: 'Thu', orders: 62 },
-  { day: 'Fri', orders: 85 },
-  { day: 'Sat', orders: 96 },
-  { day: 'Sun', orders: 74 },
-]
-
-const topProducts = [
-  {
-    name: 'Wireless Earbuds',
-    category: 'Electronics',
-    sales: 342,
-    revenue: '₹13,64,658',
-    growth: '+24.5%',
+const defaultDashboard: DashboardResponse = {
+  stats: {
+    totalSales: { title: 'Total Revenue', value: '?0', change: '0%' },
+    orders: { title: 'Total Orders', value: '0', change: '0%' },
+    products: { title: 'Products', value: '0', change: '0%' },
+    visitors: { title: 'Alerts', value: '0', change: '0%' },
   },
-  {
-    name: 'Smart Watch',
-    category: 'Electronics',
-    sales: 286,
-    revenue: '₹7,14,214',
-    growth: '+18.2%',
-  },
-  {
-    name: 'Sneakers',
-    category: 'Fashion',
-    sales: 214,
-    revenue: '₹6,39,786',
-    growth: '+15.7%',
-  },
-  {
-    name: 'Backpack',
-    category: 'Fashion',
-    sales: 187,
-    revenue: '₹2,42,913',
-    growth: '+9.4%',
-  },
-]
+  salesChart: [],
+  topProducts: [],
+  inventoryAlerts: [],
+}
 
 function Analytics() {
+  const [dashboardData, setDashboardData] = useState<DashboardResponse>(defaultDashboard)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const data = await request<DashboardResponse>('/seller/dashboard')
+        setDashboardData({ ...defaultDashboard, ...data })
+      } catch (loadError) {
+        setError(loadError instanceof Error ? loadError.message : 'Unable to load analytics data')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    void loadData()
+  }, [])
+
+  const categoryData =
+    dashboardData.inventoryAlerts.length > 0
+      ? dashboardData.inventoryAlerts.slice(0, 5).map((alert, index) => ({
+          name: alert.product,
+          value: Math.max(5, Math.round((alert.stock / Math.max(1, alert.stock + 10)) * 100)),
+          color: ['#6d5ef0', '#3b82f6', '#22c55e', '#f59e0b', '#94a3b8'][index % 5],
+        }))
+      : [{ name: 'No data', value: 100, color: '#cbd5e1' }]
+
+  if (loading) {
+    return (
+      <div className={styles.page}>
+        <h2>Loading analytics...</h2>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className={styles.page}>
+        <h2>Analytics unavailable</h2>
+        <p>{error}</p>
+      </div>
+    )
+  }
+
   return (
     <div className={styles.page}>
-
-      {/* HEADER */}
       <div className={styles.header}>
         <div>
           <h1>Analytics</h1>
-          <p>
-            Track your store performance and understand your customers.
-          </p>
+          <p>Track your store performance and understand your customers.</p>
         </div>
 
         <div className={styles.actions}>
-          <select className={styles.filter}>
+          <select className={styles.filter} defaultValue="This Week">
             <option>This Week</option>
             <option>This Month</option>
             <option>Last 3 Months</option>
             <option>This Year</option>
           </select>
 
-          <button className={styles.exportBtn}>
-            ↓ Export Report
-          </button>
+          <button className={styles.exportBtn}>? Export Report</button>
         </div>
       </div>
 
-      {/* KPI CARDS */}
       <div className={styles.stats}>
-
         <div className={styles.card}>
-          <span className={styles.cardTitle}>Total Revenue</span>
-          <h2>₹2,31,000</h2>
-          <span className={styles.positive}>↑ 18.2%</span>
+          <span className={styles.cardTitle}>{dashboardData.stats.totalSales.title}</span>
+          <h2>{dashboardData.stats.totalSales.value}</h2>
+          <span className={styles.positive}>{dashboardData.stats.totalSales.change}</span>
           <span className={styles.muted}>vs last week</span>
         </div>
 
         <div className={styles.card}>
-          <span className={styles.cardTitle}>Net Profit</span>
-          <h2>₹92,400</h2>
-          <span className={styles.positive}>↑ 14.6%</span>
+          <span className={styles.cardTitle}>{dashboardData.stats.orders.title}</span>
+          <h2>{dashboardData.stats.orders.value}</h2>
+          <span className={styles.positive}>{dashboardData.stats.orders.change}</span>
           <span className={styles.muted}>vs last week</span>
         </div>
 
         <div className={styles.card}>
-          <span className={styles.cardTitle}>Total Orders</span>
-          <h2>438</h2>
-          <span className={styles.positive}>↑ 12.8%</span>
+          <span className={styles.cardTitle}>{dashboardData.stats.products.title}</span>
+          <h2>{dashboardData.stats.products.value}</h2>
+          <span className={styles.positive}>{dashboardData.stats.products.change}</span>
           <span className={styles.muted}>vs last week</span>
         </div>
 
         <div className={styles.card}>
-          <span className={styles.cardTitle}>Conversion Rate</span>
-          <h2>4.82%</h2>
-          <span className={styles.positive}>↑ 0.7%</span>
+          <span className={styles.cardTitle}>{dashboardData.stats.visitors.title}</span>
+          <h2>{dashboardData.stats.visitors.value}</h2>
+          <span className={styles.positive}>{dashboardData.stats.visitors.change}</span>
           <span className={styles.muted}>vs last week</span>
         </div>
-
       </div>
 
-      {/* REVENUE CHART */}
       <div className={styles.chartCard}>
-
         <div className={styles.sectionHeader}>
           <div>
-            <h2>Revenue & Profit</h2>
-            <p>Compare your revenue and profit over time.</p>
+            <h2>Revenue Overview</h2>
+            <p>Compare your revenue over the last seven days.</p>
           </div>
         </div>
 
         <div className={styles.chart}>
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={revenueData}>
-
-              <CartesianGrid
-                strokeDasharray="3 3"
-                vertical={false}
-              />
-
-              <XAxis dataKey="day" />
-
-              <YAxis
-                tickFormatter={(value) =>
-                  `₹${value / 1000}k`
-                }
-              />
-
-              <Tooltip
-                formatter={(value) => `₹${value}`}
-              />
-
+            <LineChart data={dashboardData.salesChart}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="date" />
+              <YAxis tickFormatter={(value) => `?${value / 1000}k`} />
+              <Tooltip formatter={(value) => `?${Number(value).toLocaleString('en-IN')}`} />
               <Legend />
-
-              <Line
-                type="monotone"
-                dataKey="revenue"
-                name="Revenue"
-                stroke="#6d5ef0"
-                strokeWidth={3}
-                dot={{ r: 4 }}
-              />
-
-              <Line
-                type="monotone"
-                dataKey="profit"
-                name="Profit"
-                stroke="#22c55e"
-                strokeWidth={3}
-                dot={{ r: 4 }}
-              />
-
+              <Line type="monotone" dataKey="sales" name="Revenue" stroke="#6d5ef0" strokeWidth={3} dot={{ r: 4 }} />
             </LineChart>
           </ResponsiveContainer>
         </div>
-
       </div>
 
-      {/* SECOND ROW */}
       <div className={styles.twoColumns}>
-
-        {/* CATEGORY */}
         <div className={styles.chartCard}>
-
           <div className={styles.sectionHeader}>
             <div>
-              <h2>Sales by Category</h2>
-              <p>Where your sales are coming from.</p>
+              <h2>Alert Share</h2>
+              <p>Current low-stock inventory alerts.</p>
             </div>
           </div>
 
           <div className={styles.pieContainer}>
-
             <ResponsiveContainer width="100%" height={280}>
               <PieChart>
-
-                <Pie
-                  data={categoryData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={100}
-                  innerRadius={55}
-                  paddingAngle={3}
-                >
-
-                  {categoryData.map((_, index) => (
+                <Pie data={categoryData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} innerRadius={55} paddingAngle={3}>
+                  {categoryData.map((entry, index) => (
                     <Cell
-                      key={index}
+                      key={`${entry.name}-${index}`}
                       fill={
-                        [
-                          '#6d5ef0',
-                          '#3b82f6',
-                          '#22c55e',
-                          '#f59e0b',
-                          '#94a3b8',
-                        ][index]
+                        entry.color || ['#6d5ef0', '#3b82f6', '#22c55e', '#f59e0b', '#94a3b8'][index % 5]
                       }
                     />
                   ))}
-
                 </Pie>
-
                 <Tooltip />
-
               </PieChart>
             </ResponsiveContainer>
-
           </div>
 
           <div className={styles.categoryList}>
-
             {categoryData.map((category) => (
-              <div
-                className={styles.categoryItem}
-                key={category.name}
-              >
+              <div className={styles.categoryItem} key={category.name}>
                 <span>{category.name}</span>
                 <strong>{category.value}%</strong>
               </div>
             ))}
-
           </div>
-
         </div>
 
-        {/* ORDERS */}
         <div className={styles.chartCard}>
-
           <div className={styles.sectionHeader}>
             <div>
-              <h2>Orders Overview</h2>
-              <p>Number of orders received each day.</p>
+              <h2>Top Products</h2>
+              <p>Best-performing SKUs by sales count.</p>
             </div>
           </div>
 
-          <div className={styles.chart}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={orderData}>
-
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  vertical={false}
-                />
-
-                <XAxis dataKey="day" />
-
-                <YAxis />
-
-                <Tooltip />
-
-                <Bar
-                  dataKey="orders"
-                  name="Orders"
-                  fill="#6d5ef0"
-                  radius={[6, 6, 0, 0]}
-                />
-
-              </BarChart>
-            </ResponsiveContainer>
+          <div className={styles.topProductsList}>
+            {dashboardData.topProducts.length === 0 ? (
+              <p>No top products available yet.</p>
+            ) : (
+              dashboardData.topProducts.map((product) => (
+                <div className={styles.productRow} key={product.name}>
+                  <div className={styles.productThumb}>
+                    {product.image && typeof product.image === 'string' && product.image.startsWith('http')
+                      ? '??'
+                      : product.image || '??'}
+                  </div>
+                  <div className={styles.productInfo}>
+                    <strong>{product.name}</strong>
+                    <span>{product.sold}</span>
+                  </div>
+                  <strong>{product.price}</strong>
+                </div>
+              ))
+            )}
           </div>
-
         </div>
-
       </div>
-
-      {/* TOP PRODUCTS */}
-      <div className={styles.tableCard}>
-
-        <div className={styles.sectionHeader}>
-          <div>
-            <h2>Top Performing Products</h2>
-            <p>Your best-selling products this period.</p>
-          </div>
-
-          <button className={styles.viewBtn}>
-            View All
-          </button>
-        </div>
-
-        <div className={styles.table}>
-
-          <div className={styles.tableHeader}>
-            <span>Product</span>
-            <span>Category</span>
-            <span>Units Sold</span>
-            <span>Revenue</span>
-            <span>Growth</span>
-          </div>
-
-          {topProducts.map((product) => (
-            <div
-              className={styles.tableRow}
-              key={product.name}
-            >
-
-              <strong>{product.name}</strong>
-
-              <span>{product.category}</span>
-
-              <span>{product.sales}</span>
-
-              <span>{product.revenue}</span>
-
-              <span className={styles.growth}>
-                {product.growth}
-              </span>
-
-            </div>
-          ))}
-
-        </div>
-
-      </div>
-
-      {/* AI INSIGHTS */}
-      <div className={styles.aiCard}>
-
-        <div className={styles.aiIcon}>
-          ✨
-        </div>
-
-        <div className={styles.aiContent}>
-
-          <div className={styles.aiTitle}>
-            <h2>AI Business Insights</h2>
-            <span>NEW</span>
-          </div>
-
-          <div className={styles.insights}>
-
-            <div>
-              <strong>📈 Revenue is growing</strong>
-              <p>
-                Your revenue increased by 18.2% compared
-                with last week.
-              </p>
-            </div>
-
-            <div>
-              <strong>🔥 Electronics is your strongest category</strong>
-              <p>
-                Electronics generated 42% of your total sales.
-              </p>
-            </div>
-
-            <div>
-              <strong>💡 Weekend sales opportunity</strong>
-              <p>
-                Saturday sales are 37% higher than your
-                weekly average.
-              </p>
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
-
     </div>
   )
 }
