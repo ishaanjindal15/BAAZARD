@@ -11,6 +11,7 @@ const links = [
   { label: 'Payments', path: '/seller/payments' },
   { label: 'Analytics', path: '/seller/analytics' },
   { label: 'Returns', path: '/seller/returns' },
+  { label: 'Marketing', path: '/seller/marketing' },
   { label: 'Settings', path: '/seller/settings' },
 ]
 

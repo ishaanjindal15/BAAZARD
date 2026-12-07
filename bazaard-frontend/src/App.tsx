@@ -11,6 +11,7 @@ import Returns from "./pages/seller/Returns";
 import Payments from "./pages/seller/Payments";
 import Invertory from "./pages/seller/Inventory";
 import Orders from "./pages/seller/Orders";
+import Marketing from "./pages/seller/Marketing";
 
 function ProtectedRoutes() {
   const { seller, loading, error } = useAuth();
@@ -44,6 +45,7 @@ function App() {
             <Route path="/seller/orders" element={<Layout><Orders /></Layout>} />
             <Route path="/seller/analytics" element={<Layout><Analytics /></Layout>} />
             <Route path="/seller/returns" element={<Layout><Returns /></Layout>} />
+            <Route path="/seller/marketing" element={<Layout><Marketing /></Layout>} />
           </Route>
           <Route path="/" element={<Navigate to="/seller/dashboard" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
