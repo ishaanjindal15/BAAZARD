@@ -1,7 +1,19 @@
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from 'recharts'
+
 import styles from './SalesChart.module.css'
 
-type SalesDatum = { date: string; sales: number }
+type SalesDatum = {
+  date: string
+  sales: number
+}
 
 function SalesChart({ data = [] }: { data?: SalesDatum[] }) {
   return (
@@ -22,10 +34,43 @@ function SalesChart({ data = [] }: { data?: SalesDatum[] }) {
             </defs>
 
             <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-            <XAxis dataKey="date" stroke="#9ca3af" style={{ fontSize: '12px' }} />
-            <YAxis stroke="#9ca3af" style={{ fontSize: '12px' }} tickFormatter={(value) => `₹${value / 1000}k`} />
-            <Tooltip contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '8px' }} formatter={(value) => `₹${Number(value).toLocaleString('en-IN')}`} labelStyle={{ color: '#1f2937' }} />
-            <Area type="monotone" dataKey="sales" stroke="#6d5ef0" strokeWidth={2} fill="url(#salesGradient)" dot={{ fill: '#6d5ef0', r: 5 }} activeDot={{ r: 7 }} animationDuration={1200} animationEasing="ease-out" />
+
+            <XAxis
+              dataKey="date"
+              stroke="#9ca3af"
+              style={{ fontSize: '12px' }}
+            />
+
+            <YAxis
+              stroke="#9ca3af"
+              style={{ fontSize: '12px' }}
+              tickFormatter={(value) => `₹${value / 1000}k`}
+            />
+
+            <Tooltip
+              contentStyle={{
+                backgroundColor: '#fff',
+                border: '1px solid #e5e7eb',
+                borderRadius: '8px',
+                padding: '8px',
+              }}
+              formatter={(value) =>
+                `₹${Number(value).toLocaleString('en-IN')}`
+              }
+              labelStyle={{ color: '#1f2937' }}
+            />
+
+            <Area
+              type="monotone"
+              dataKey="sales"
+              stroke="#6d5ef0"
+              strokeWidth={2}
+              fill="url(#salesGradient)"
+              dot={{ fill: '#6d5ef0', r: 5 }}
+              activeDot={{ r: 7 }}
+              animationDuration={1200}
+              animationEasing="ease-out"
+            />
           </AreaChart>
         </ResponsiveContainer>
       )}
