@@ -1,11 +1,17 @@
 const express = require('express')
 const passport = require('../config/passport')
-const { registerSeller, loginSeller, logoutSeller, getProfile } = require('../controllers/authController')
+const {
+  registerSeller,
+  loginSeller,
+  logoutSeller,
+  getProfile,
+} = require('../controllers/authController')
 const { protect } = require('../middleware/authMiddleware')
 
 const router = express.Router()
 
 router.post('/register', registerSeller)
+
 router.post('/login', (req, res, next) => {
   passport.authenticate('local', (error, seller, info) => {
     if (error) return next(error)
@@ -17,6 +23,7 @@ router.post('/login', (req, res, next) => {
     })
   })(req, res, next)
 })
+
 router.post('/logout', protect, logoutSeller)
 router.get('/me', protect, getProfile)
 
