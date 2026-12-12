@@ -1,0 +1,99 @@
+
+.page {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100vh;
+  padding: 2.5rem;
+  background: #f8f9fc;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 2.5rem;
+}
+
+.header h1 {
+  margin: 0 0 8px;
+  color: #191a2b;
+  font-size: 2.4rem;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+}
+
+.header p {
+  margin: 0;
+  color: #77798d;
+  font-size: 1.05rem;
+}
+
+/* Add Product button */
+
+.addButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 28px;
+  border: none;
+  border-radius: 13px;
+  background: linear-gradient(120deg, #6252ed, #843df0);
+  color: white;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 7px 18px rgba(98, 82, 237, 0.22);
+  transition: all 0.2s ease;
+}
+
+.addButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(98, 82, 237, 0.3);
+}
+
+.addButton:active {
+  transform: translateY(0);
+}
+
+/* Error message */
+
+.page [role='alert'] {
+  padding: 15px 18px;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  background: #fef2f2;
+  color: #b91c1c;
+  margin-bottom: 20px;
+}
+
+/* Loading */
+
+.page > p:not([role='alert']) {
+  color: #77798d;
+  font-size: 15px;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .page {
+    padding: 1.5rem;
+  }
+
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .header h1 {
+    font-size: 2rem;
+  }
+
+  .addButton {
+    width: 100%;
+  }
+}
