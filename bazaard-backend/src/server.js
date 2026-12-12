@@ -1,5 +1,6 @@
 
-require('dotenv').config()
+const path = require('path')
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') })
 
 const express = require('express')
 const cors = require('cors')
@@ -11,6 +12,7 @@ const orderRoutes = require('./routes/orderRoutes')
 const paymentRoutes = require('./routes/paymentRoutes')
 const returnRoutes = require('./routes/returnRoutes')
 const dashboardRoutes = require('./routes/dashboardRoutes')
+const marketingRoutes = require('./routes/marketingRoutes')
 
 const app = express()
 
@@ -24,6 +26,7 @@ app.use('/api/orders', orderRoutes)
 app.use('/api/payments', paymentRoutes)
 app.use('/api/returns', returnRoutes)
 app.use('/api/dashboard', dashboardRoutes)
+app.use('/api/marketing', marketingRoutes)
 
 app.get('/', (req, res) => {
   res.send('BAZAARD backend is alive')
