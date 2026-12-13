@@ -20,7 +20,7 @@ describe('authRequest', () => {
 
     expect(response).toEqual({ seller: { id: 7 } })
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://localhost:5001/api/auth/login',
+      '/api/auth/login',
       expect.objectContaining({ credentials: 'include' }),
     )
   })

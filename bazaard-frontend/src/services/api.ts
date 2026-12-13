@@ -1,5 +1,4 @@
-const DEFAULT_API_URL = 'http://localhost:5001'
-const configuredApiUrl = (import.meta.env.VITE_API_URL as string) || DEFAULT_API_URL
+const configuredApiUrl = (import.meta.env.VITE_API_URL as string) || ''
 const API_BASE_URL = `${configuredApiUrl.replace(/\/+$/, '').replace(/\/api$/, '')}/api`
 
 export const API_URL = API_BASE_URL

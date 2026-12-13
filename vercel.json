@@ -1,0 +1,27 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "bazaard-backend": {
+      "root": "bazaard-backend",
+      "framework": "express"
+    },
+    "bazaard-frontend": {
+      "root": "bazaard-frontend",
+      "framework": "vite"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "bazaard-backend"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "bazaard-frontend"
+      }
+    }
+  ]
+}
