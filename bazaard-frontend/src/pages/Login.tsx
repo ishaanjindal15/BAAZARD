@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { authRequest, saveAuth } from '../services/auth'
+import { useAuth } from '../context/useAuth'
 
 export default function Login() {
   const navigate = useNavigate()
+  const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -12,12 +13,7 @@ export default function Login() {
     event.preventDefault()
     setError('')
     try {
-      const data = await authRequest('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      })
-      saveAuth(data.token, data.seller)
+      await login(email, password)
       navigate('/seller/dashboard')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed.')

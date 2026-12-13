@@ -65,6 +65,15 @@
   color: white;
 }
 
+.logoutButton {
+  width: 100%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
 .active {
   background: #6d5ef0;
   color: white;

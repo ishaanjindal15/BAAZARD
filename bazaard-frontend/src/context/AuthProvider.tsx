@@ -39,10 +39,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError('')
   }
 
-  const register = async (name: string, email: string, password: string) => {
+  const register = async (storeName: string, ownerName: string, email: string, password: string) => {
     const response = await request<{ seller: Seller }>('/auth/register', {
       method: 'POST',
-      body: { name, email, password },
+      body: { storeName, ownerName, email, password },
     })
     setSeller(response.seller)
     setError('')

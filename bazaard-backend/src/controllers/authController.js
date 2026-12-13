@@ -1,69 +1,71 @@
 const bcrypt = require('bcrypt')
-const { connection } = require('../config/database')
+const { pool } = require('../config/database')
+const { passport, toPublicSeller } = require('../config/passport')
 
-const serializeSeller = (seller) => ({
-  id: seller.id,
-  name: seller.name,
-  email: seller.email,
-  role: seller.role,
-  profile: seller.profile || {
-    phone: seller.phone || '',
-    companyName: seller.company_name || '',
-    location: seller.location || '',
-    bio: seller.bio || '',
-    avatar: seller.avatar || '',
-  },
-  createdAt: seller.createdAt || seller.created_at,
-  updatedAt: seller.updatedAt || seller.updated_at,
-})
+async function registerSeller(req, res, next) {
+  const body = req.body || {}
+  const { storeName, ownerName, email, password } = body
+  const profile = body.profile && typeof body.profile === 'object' ? body.profile : {}
+  const normalizedStoreName = String(storeName || profile.companyName || body.name || '').trim()
+  const normalizedOwnerName = String(ownerName || body.name || '').trim()
+  const normalizedEmail = String(email || '').trim().toLowerCase()
 
-const registerSeller = (req, res, next) => {
-  const { name, email, password } = req.body
-  const profile = req.body.profile || {}
-  if (!name || !email || !password) {
-    return res.status(400).json({ message: 'Name, email, and password are required' })
+  if (!normalizedStoreName || !normalizedEmail || !password) {
+    return res.status(400).json({ message: 'Store name, email, and password are required.' })
+  }
+  if (String(password).length < 6) {
+    return res.status(400).json({ message: 'Password must be at least 6 characters.' })
   }
 
-  bcrypt.hash(password, 10, (hashError, hashedPassword) => {
-    if (hashError) return next(hashError)
+  try {
+    const [existing] = await pool.execute('SELECT seller_id FROM sellers WHERE email = ? LIMIT 1', [normalizedEmail])
+    if (existing.length) return res.status(409).json({ message: 'A seller with this email already exists.' })
 
-    connection.query(
-      `INSERT INTO sellers (name, email, password, role, phone, company_name, location, bio, avatar)
-       VALUES (?, ?, ?, 'seller', ?, ?, ?, ?, ?)`,
+    const hashedPassword = await bcrypt.hash(String(password), 10)
+    const [result] = await pool.execute(
+      `INSERT INTO sellers (store_name, owner_name, email, password_hash, phone, status)
+       VALUES (?, ?, ?, ?, ?, 'active')`,
       [
-        name.trim(),
-        email.trim().toLowerCase(),
+        normalizedStoreName,
+        normalizedOwnerName || null,
+        normalizedEmail,
         hashedPassword,
         profile.phone || null,
-        profile.companyName || null,
-        profile.location || null,
-        profile.bio || null,
-        profile.avatar || null,
-      ],
-      (insertError, result) => {
-        if (insertError) return next(insertError)
-
-        connection.query(
-          `SELECT id, name, email, role, phone, company_name, location, bio, avatar, created_at, updated_at
-           FROM sellers WHERE id = ?`,
-          [result.insertId],
-          (selectError, rows) => {
-            if (selectError) return next(selectError)
-
-            req.logIn(serializeSeller(rows[0]), (loginError) => {
-              if (loginError) return next(loginError)
-              return res.status(201).json({ seller: serializeSeller(rows[0]) })
-            })
-          }
-        )
-      }
+      ]
     )
-  })
+    const seller = toPublicSeller({
+      seller_id: result.insertId,
+      store_name: normalizedStoreName,
+      owner_name: normalizedOwnerName,
+      email: normalizedEmail,
+      phone: profile.phone,
+    })
+
+    req.logIn(seller, (loginError) => {
+      if (loginError) return next(loginError)
+      return res.status(201).json({ seller })
+    })
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ message: 'A seller with this email already exists.' })
+    }
+    return next(error)
+  }
 }
 
-const loginSeller = (req, res) => res.json({ seller: serializeSeller(req.user) })
+function loginSeller(req, res, next) {
+  passport.authenticate('local', (error, seller, info) => {
+    if (error) return next(error)
+    if (!seller) return res.status(401).json({ message: info?.message || 'Invalid email or password.' })
 
-const logoutSeller = (req, res, next) => {
+    req.logIn(seller, (loginError) => {
+      if (loginError) return next(loginError)
+      return res.json({ seller })
+    })
+  })(req, res, next)
+}
+
+function logoutSeller(req, res, next) {
   req.logout((logoutError) => {
     if (logoutError) return next(logoutError)
 
@@ -73,12 +75,13 @@ const logoutSeller = (req, res, next) => {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+        path: '/',
       })
       return res.json({ message: 'Logged out successfully' })
     })
   })
 }
 
-const getProfile = (req, res) => res.json({ seller: serializeSeller(req.user) })
+const getProfile = (req, res) => res.json({ seller: req.user })
 
 module.exports = { registerSeller, loginSeller, logoutSeller, getProfile }

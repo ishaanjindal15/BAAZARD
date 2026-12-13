@@ -6,7 +6,7 @@ export type AuthContextValue = {
   loading: boolean
   error: string
   login: (email: string, password: string) => Promise<void>
-  register: (name: string, email: string, password: string) => Promise<void>
+  register: (storeName: string, ownerName: string, email: string, password: string) => Promise<void>
   logout: () => Promise<void>
 }
 

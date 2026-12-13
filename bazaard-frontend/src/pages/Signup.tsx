@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { authRequest, saveAuth } from '../services/auth'
+import { useAuth } from '../context/useAuth'
 
 export default function Signup() {
   const navigate = useNavigate()
+  const { register } = useAuth()
   const [storeName, setStoreName] = useState('')
   const [ownerName, setOwnerName] = useState('')
   const [email, setEmail] = useState('')
@@ -14,12 +15,7 @@ export default function Signup() {
     event.preventDefault()
     setError('')
     try {
-      const data = await authRequest('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ storeName, ownerName, email, password }),
-      })
-      saveAuth(data.token, data.seller)
+      await register(storeName, ownerName, email, password)
       navigate('/seller/dashboard')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed.')

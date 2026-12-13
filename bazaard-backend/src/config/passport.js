@@ -1,62 +1,63 @@
 const bcrypt = require('bcrypt')
 const LocalStrategy = require('passport-local').Strategy
-const { connection } = require('./database')
-
-const serializeSeller = (seller) => ({
-  id: seller.id,
-  name: seller.name,
-  email: seller.email,
-  role: seller.role,
-  profile: {
-    phone: seller.phone || '',
-    companyName: seller.company_name || '',
-    location: seller.location || '',
-    bio: seller.bio || '',
-    avatar: seller.avatar || '',
-  },
-  createdAt: seller.created_at,
-  updatedAt: seller.updated_at,
-})
-
+const { pool } = require('./database')
 const passport = require('passport')
+
+function toPublicSeller(seller) {
+  const storeName = seller.store_name || ''
+  return {
+    id: seller.seller_id,
+    sellerId: seller.seller_id,
+    name: seller.owner_name || storeName,
+    email: seller.email,
+    role: 'seller',
+    storeName,
+    ownerName: seller.owner_name || '',
+    profile: {
+      phone: seller.phone || '',
+      companyName: storeName,
+    },
+    createdAt: seller.created_at,
+    updatedAt: seller.updated_at,
+  }
+}
 
 passport.use(new LocalStrategy(
   { usernameField: 'email' },
-  (email, password, done) => {
-    connection.query(
-      `SELECT id, name, email, password, role, phone, company_name, location, bio, avatar, created_at, updated_at
-       FROM sellers WHERE LOWER(email) = LOWER(?) LIMIT 1`,
-      [email.trim()],
-      (error, rows) => {
-        if (error) return done(error)
-        if (!rows[0]) return done(null, false, { message: 'Invalid email or password' })
-
-        const seller = rows[0]
-        bcrypt.compare(password, seller.password, (compareError, matches) => {
-          if (compareError) return done(compareError)
-          if (!matches) return done(null, false, { message: 'Invalid email or password' })
-
-          delete seller.password
-          done(null, serializeSeller(seller))
-        })
+  async (email, password, done) => {
+    try {
+      const [rows] = await pool.execute(
+        `SELECT seller_id, store_name, owner_name, email, password_hash, phone, status, created_at, updated_at
+         FROM sellers WHERE LOWER(email) = LOWER(?) LIMIT 1`,
+        [email.trim()]
+      )
+      const seller = rows[0]
+      if (!seller || seller.status !== 'active' || !seller.password_hash
+        || !await bcrypt.compare(password, seller.password_hash)) {
+        return done(null, false, { message: 'Invalid email or password' })
       }
-    )
+
+      return done(null, toPublicSeller(seller))
+    } catch (error) {
+      return done(error)
+    }
   }
 ))
 
 passport.serializeUser((seller, done) => done(null, seller.id))
 
-passport.deserializeUser((id, done) => {
-  connection.query(
-    `SELECT id, name, email, role, phone, company_name, location, bio, avatar, created_at, updated_at
-     FROM sellers WHERE id = ? LIMIT 1`,
-    [id],
-    (error, rows) => {
-      if (error) return done(error)
-      if (!rows[0]) return done(null, false)
-      done(null, serializeSeller(rows[0]))
-    }
-  )
+passport.deserializeUser(async (id, done) => {
+  try {
+    const [rows] = await pool.execute(
+      `SELECT seller_id, store_name, owner_name, email, phone, status, created_at, updated_at
+       FROM sellers WHERE seller_id = ? LIMIT 1`,
+      [id]
+    )
+    if (!rows[0] || rows[0].status !== 'active') return done(null, false)
+    return done(null, toPublicSeller(rows[0]))
+  } catch (error) {
+    return done(error)
+  }
 })
 
-module.exports = passport
+module.exports = { passport, toPublicSeller }
