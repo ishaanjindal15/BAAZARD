@@ -40,7 +40,7 @@ async function comparePrices(req, res) {
   }
 
   try {
-    const competitors = await searchProducts(searchQuery, 10)
+    const competitors = await searchProducts(searchQuery)
     return res.json({ yourProduct, competitors, summary: getSummary(competitors) })
   } catch (error) {
     return res.status(502).json({ message: error.message || 'Unable to compare prices' })

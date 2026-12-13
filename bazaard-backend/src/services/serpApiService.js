@@ -24,7 +24,7 @@ function getWebsite(result) {
   }
 }
 
-async function searchProducts(query, limit = 10) {
+async function searchProducts(query, limit = 40) {
   if (!process.env.SERPAPI_API_KEY) {
     throw new Error('SERPAPI_API_KEY is missing. Add your SerpApi key to the backend .env file.')
   }

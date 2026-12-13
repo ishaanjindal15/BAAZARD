@@ -27,4 +27,4 @@ Sellers can create an account at `/signup` or sign in at `/login`. The API uses 
 
 ## Indian competitor pricing
 
-The Marketing price comparison uses SerpApi's Google Shopping engine with India (`gl=in`), English (`hl=en`), and the `google.co.in` domain. Add `SERPAPI_API_KEY` to `bazaard-backend/.env`; get a key from [SerpApi](https://serpapi.com/users/sign_up). Google Shopping returns India-localized prices, which the app displays in INR.
+The Marketing price comparison uses SerpApi's Google Shopping engine with India (`gl=in`), English (`hl=en`), and the `google.co.in` domain. It displays up to 40 listings from the first Google Shopping results page so marketplaces such as Amazon and Flipkart are not omitted just because they rank after the first few results. Add `SERPAPI_API_KEY` to `bazaard-backend/.env`; get a key from [SerpApi](https://serpapi.com/users/sign_up). Google Shopping returns India-localized prices, which the app displays in INR.
