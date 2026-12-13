@@ -1,6 +1,6 @@
 const apiBaseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5001').replace(/\/+$/, '').replace(/\/api$/, '')
 
-export async function authRequest(path: string, options: RequestInit = {}) {
+export async function authRequest<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {})
 
   const response = await fetch(`${apiBaseUrl}${path}`, { ...options, credentials: 'include', headers })
@@ -14,5 +14,5 @@ export async function authRequest(path: string, options: RequestInit = {}) {
 
     throw new Error(data.message || 'Request failed.')
   }
-  return data
+  return data as T
 }

@@ -2,25 +2,51 @@ import { useEffect, useMemo, useState } from 'react'
 import styles from './Returns.module.css'
 import { authRequest } from '../../services/auth'
 
+type ReturnStatus = 'Pending' | 'Approved' | 'Rejected' | 'Picked Up' | 'Refunded'
+
+interface ReturnRequest {
+  return_id: number
+  order_number: string
+  customer_name: string
+  product_name: string
+  reason: string
+  refund_amount: number | string
+  status: ReturnStatus
+}
+
 export default function Returns() {
-  const [returns, setReturns] = useState<any[]>([])
+  const [returns, setReturns] = useState<ReturnRequest[]>([])
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All')
-  const [selected, setSelected] = useState<any>(null)
+  const [selected, setSelected] = useState<ReturnRequest | null>(null)
   const [error, setError] = useState('')
 
   async function loadReturns() {
     try {
       setError('')
-      const data = await authRequest('/api/returns')
+      const data = await authRequest<{ returns: ReturnRequest[] }>('/api/returns')
       setReturns(data.returns)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load returns.')
     }
   }
-  useEffect(() => { loadReturns() }, [])
+  useEffect(() => {
+    let active = true
 
-  async function updateStatus(status: string) {
+    authRequest<{ returns: ReturnRequest[] }>('/api/returns')
+      .then((data) => {
+        if (active) setReturns(data.returns)
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : 'Could not load returns.')
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function updateStatus(status: ReturnStatus) {
     if (!selected) return
     try {
       await authRequest(`/api/returns/${selected.return_id}/status`, {

@@ -33,11 +33,11 @@ export async function createProduct(
   formData.append('quantity', String(product.quantity))
   formData.append('attributes', JSON.stringify(product.attributes))
 
-  const data = await authRequest('/api/products', { method: 'POST', body: formData })
-  return (data as CreateProductResponse).product
+  const data = await authRequest<CreateProductResponse>('/api/products', { method: 'POST', body: formData })
+  return data.product
 }
 
 export async function fetchProducts(): Promise<ProductRow[]> {
-  const data = await authRequest('/api/products')
-  return data.products as ProductRow[]
+  const data = await authRequest<{ products: ProductRow[] }>('/api/products')
+  return data.products
 }

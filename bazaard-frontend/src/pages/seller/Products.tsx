@@ -27,7 +27,24 @@ export default function Products() {
   }
 
   useEffect(() => {
-    loadProducts()
+    let active = true
+
+    fetchProducts()
+      .then((result) => {
+        if (active) setProducts(result)
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setError(err instanceof Error ? err.message : 'Could not load products.')
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
   }, [])
 
   async function handleAddProduct(newProduct: {

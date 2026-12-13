@@ -20,14 +20,28 @@ export default function Inventory() {
   async function loadInventory() {
     try {
       setError('')
-      const data = await authRequest('/api/inventory')
+      const data = await authRequest<{ products: Product[] }>('/api/inventory')
       setProducts(data.products)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load inventory.')
     }
   }
 
-  useEffect(() => { loadInventory() }, [])
+  useEffect(() => {
+    let active = true
+
+    authRequest<{ products: Product[] }>('/api/inventory')
+      .then((data) => {
+        if (active) setProducts(data.products)
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : 'Could not load inventory.')
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   async function updateStock(product: Product, quantity: number) {
     try {

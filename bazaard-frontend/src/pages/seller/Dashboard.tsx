@@ -7,12 +7,32 @@ import TopProducts from '../../components/TopProducts'
 import styles from './Dashboard.module.css'
 import { authRequest } from '../../services/auth'
 
+interface DashboardData {
+  productStats: {
+    totalProducts: number
+    lowStock: number
+  }
+  orderStats: {
+    totalOrders: number
+    totalRevenue: number | string
+  }
+  salesTrend: Array<{ date: string; revenue: number; orders: number }>
+  recentOrders: Array<{
+    order_number: string
+    created_at: string
+    total_amount: number | string
+    status: string
+  }>
+  inventoryAlerts: Array<{ name: string; quantity: number }>
+  topProducts: Array<{ name: string; price: number | string; sold: number | string }>
+}
+
 export default function Dashboard() {
-  const [data, setData] = useState<any>(null)
+  const [data, setData] = useState<DashboardData | null>(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    authRequest('/api/dashboard')
+    authRequest<DashboardData>('/api/dashboard')
       .then(setData)
       .catch((err) => setError(err instanceof Error ? err.message : 'Could not load dashboard.'))
   }, [])
@@ -20,18 +40,18 @@ export default function Dashboard() {
   if (error) return <div className={styles.page}><p style={{ color: '#dc2626' }}>{error}</p></div>
   if (!data) return <div className={styles.page}><p>Loading dashboard...</p></div>
 
-  const recent = data.recentOrders.map((order: any) => ({
+  const recent = data.recentOrders.map((order) => ({
     id: order.order_number,
     date: new Date(order.created_at).toLocaleDateString('en-IN'),
     amount: `₹${Number(order.total_amount).toLocaleString('en-IN')}`,
     status: order.status,
   }))
-  const alerts = data.inventoryAlerts.map((product: any) => ({
+  const alerts = data.inventoryAlerts.map((product) => ({
     product: product.name,
     stock: product.quantity,
     status: product.quantity === 0 ? 'Out of Stock' : 'Low Stock',
   }))
-  const top = data.topProducts.map((product: any) => ({
+  const top = data.topProducts.map((product) => ({
     name: product.name,
     price: `₹${Number(product.price).toLocaleString('en-IN')}`,
     sold: `${product.sold} sold`,

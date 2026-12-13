@@ -1,7 +1,7 @@
 
 const fs = require('fs/promises')
 const Product = require('../models/Product')
-const { uploadImage } = require('../services/cloudinaryService')
+const cloudinaryService = require('../services/cloudinaryService')
 
 // Create and save a product
 async function createProduct(req, res) {
@@ -56,7 +56,7 @@ async function createProduct(req, res) {
       return res.status(400).json({ message: 'Product attributes must be an object.' })
     }
 
-    imageUrl = await uploadImage(req.file.path)
+    imageUrl = await cloudinaryService.uploadImage(req.file.path)
 
     const product = await Product.create({
       seller_id: sellerId,

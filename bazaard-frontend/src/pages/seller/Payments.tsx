@@ -2,20 +2,91 @@ import { useEffect, useState } from "react";
 import styles from "./Payments.module.css";
 import { authRequest } from "../../services/auth";
 
+interface RazorpayPaymentResponse {
+  razorpay_order_id: string
+  razorpay_payment_id: string
+  razorpay_signature: string
+}
+
+interface RazorpayFailureResponse {
+  error?: { description?: string }
+}
+
+interface RazorpayOptions {
+  key: string
+  amount: number
+  currency: string
+  name: string
+  description: string
+  order_id: string
+  prefill: { name: string; email: string; contact: string }
+  theme: { color: string }
+  handler: (response: RazorpayPaymentResponse) => Promise<void>
+  modal: { ondismiss: () => void }
+}
+
+interface RazorpayInstance {
+  open: () => void
+  on: (event: "payment.failed", callback: (response: RazorpayFailureResponse) => void) => void
+}
+
 declare global {
   interface Window {
-    Razorpay: any;
+    Razorpay?: new (options: RazorpayOptions) => RazorpayInstance
   }
 }
 
 interface Payment {
   id: string;
-  orderId: string;
+  orderId: number;
   customerName: string;
   customerEmail: string;
   amount: number;
   status: string;
   date: string;
+}
+
+interface PaymentApiRow {
+  transaction_id: string | null
+  payment_id: number
+  order_id: number
+  customer_name: string
+  customer_email: string
+  amount: number
+  status: string
+  created_at: string
+}
+
+interface PaymentListResponse {
+  payments: PaymentApiRow[]
+}
+
+interface CreatePaymentOrderResponse {
+  success: boolean
+  message?: string
+  keyId: string
+  order?: {
+    amount: number
+    currency: string
+    id: string
+  }
+}
+
+interface VerifyPaymentResponse {
+  success: boolean
+  message?: string
+}
+
+function mapPayments(payments: PaymentApiRow[]): Payment[] {
+  return payments.map((payment) => ({
+    id: payment.transaction_id || `PAY-${payment.payment_id}`,
+    orderId: payment.order_id,
+    customerName: payment.customer_name,
+    customerEmail: payment.customer_email,
+    amount: payment.amount,
+    status: payment.status,
+    date: payment.created_at,
+  }))
 }
 
 function Payments() {
@@ -28,7 +99,7 @@ function Payments() {
   const [customerPhone, setCustomerPhone] = useState("");
 
   const [loading, setLoading] = useState(false);
-  const [razorpayLoaded, setRazorpayLoaded] = useState(false);
+  const [razorpayLoaded, setRazorpayLoaded] = useState(() => Boolean(window.Razorpay));
 
   // -----------------------------------
   // LOAD RAZORPAY SCRIPT
@@ -36,7 +107,6 @@ function Payments() {
 
   useEffect(() => {
     if (window.Razorpay) {
-      setRazorpayLoaded(true);
       return;
     }
 
@@ -67,26 +137,34 @@ function Payments() {
   // FETCH PAYMENTS
   // -----------------------------------
 
-  const fetchPayments = async () => {
+  async function loadPayments(): Promise<Payment[]> {
+    const data = await authRequest<PaymentListResponse>('/api/payments')
+    return mapPayments(data.payments || [])
+  }
+
+  async function fetchPayments() {
     try {
-      const data = await authRequest('/api/payments');
-      setPayments((data.payments || []).map((payment: any) => ({
-        id: payment.transaction_id || `PAY-${payment.payment_id}`,
-        orderId: payment.order_id,
-        customerName: payment.customer_name,
-        customerEmail: payment.customer_email,
-        amount: payment.amount,
-        status: payment.status,
-        date: payment.created_at,
-      })));
+      setPayments(await loadPayments())
     } catch (error) {
-      console.error("Unable to load payments:", error);
+      console.error("Unable to load payments:", error)
     }
-  };
+  }
 
   useEffect(() => {
-    fetchPayments();
-  }, []);
+    let active = true
+
+    loadPayments()
+      .then((loadedPayments) => {
+        if (active) setPayments(loadedPayments)
+      })
+      .catch((error: unknown) => {
+        if (active) console.error("Unable to load payments:", error)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   // -----------------------------------
   // HANDLE PAYMENT
@@ -122,7 +200,7 @@ function Payments() {
       // CREATE ORDER ON BACKEND
       // -----------------------------------
 
-      const data = await authRequest('/api/payments/create-order', {
+      const data = await authRequest<CreatePaymentOrderResponse>('/api/payments/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -168,13 +246,13 @@ function Payments() {
           color: "#6d5ef0",
         },
 
-        handler: async (razorpayResponse: any) => {
+        handler: async (razorpayResponse: RazorpayPaymentResponse) => {
           try {
             // -----------------------------------
             // VERIFY PAYMENT
             // -----------------------------------
 
-            const verifyData = await authRequest('/api/payments/verify', {
+            const verifyData = await authRequest<VerifyPaymentResponse>('/api/payments/verify', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -225,11 +303,13 @@ function Payments() {
         },
       };
 
-      const razorpay = new window.Razorpay(options);
+      const Razorpay = window.Razorpay
+      if (!Razorpay) throw new Error("Razorpay is still loading. Please try again.")
+      const razorpay = new Razorpay(options);
 
       razorpay.on(
         "payment.failed",
-        (response: any) => {
+        (response: RazorpayFailureResponse) => {
           console.error(
             "Payment failed:",
             response.error

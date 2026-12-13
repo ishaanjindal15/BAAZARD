@@ -2,27 +2,77 @@ import { useEffect, useMemo, useState } from 'react'
 import styles from './Orders.module.css'
 import { authRequest } from '../../services/auth'
 
+type OrderStatus = 'Pending' | 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled'
+
+interface OrderItem {
+  product_name: string
+}
+
+interface Order {
+  order_id: number
+  order_number: string
+  customer_name: string
+  customer_email: string
+  total_amount: number | string
+  payment_status: string
+  created_at: string
+  status: OrderStatus
+  items: OrderItem[]
+}
+
+interface OrderStats {
+  total: number
+  pending: number
+  processing: number
+  delivered: number
+  cancelled: number
+  revenue: number
+}
+
 export default function Orders() {
-  const [orders, setOrders] = useState<any[]>([])
-  const [stats, setStats] = useState<any>({})
+  const [orders, setOrders] = useState<Order[]>([])
+  const [stats, setStats] = useState<OrderStats>({
+    total: 0,
+    pending: 0,
+    processing: 0,
+    delivered: 0,
+    cancelled: 0,
+    revenue: 0,
+  })
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All')
-  const [selected, setSelected] = useState<any>(null)
+  const [selected, setSelected] = useState<Order | null>(null)
   const [error, setError] = useState('')
 
   async function loadOrders() {
     try {
       setError('')
-      const data = await authRequest('/api/orders')
+      const data = await authRequest<{ orders: Order[]; stats: OrderStats }>('/api/orders')
       setOrders(data.orders)
       setStats(data.stats)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load orders.')
     }
   }
-  useEffect(() => { loadOrders() }, [])
+  useEffect(() => {
+    let active = true
 
-  async function updateStatus(orderId: number, status: string) {
+    authRequest<{ orders: Order[]; stats: OrderStats }>('/api/orders')
+      .then((data) => {
+        if (!active) return
+        setOrders(data.orders)
+        setStats(data.stats)
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : 'Could not load orders.')
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function updateStatus(orderId: number, status: OrderStatus) {
     try {
       await authRequest(`/api/orders/${orderId}/status`, {
         method: 'PUT',
@@ -63,7 +113,7 @@ export default function Orders() {
             <tbody>{filtered.map((order) => (
               <tr key={order.order_id}>
                 <td><strong>{order.order_number}</strong></td><td><strong>{order.customer_name}</strong><br /><small>{order.customer_email}</small></td>
-                <td>{order.items?.map((item: any) => item.product_name).join(', ')}</td>
+                <td>{order.items?.map((item) => item.product_name).join(', ')}</td>
                 <td>₹{Number(order.total_amount).toLocaleString('en-IN')}</td><td>{order.payment_status}</td>
                 <td>{new Date(order.created_at).toLocaleDateString('en-IN')}</td><td>{order.status}</td>
                 <td><button className={styles.viewButton} onClick={() => setSelected(order)}>View</button></td>
@@ -77,7 +127,7 @@ export default function Orders() {
         <div className={styles.modalHeader}><h2>Order Details</h2><button onClick={() => setSelected(null)}>×</button></div>
         <p><strong>{selected.order_number}</strong></p><p>{selected.customer_name} — {selected.customer_email}</p>
         <label>Update Order Status</label>
-        <select value={selected.status} onChange={(e) => updateStatus(selected.order_id, e.target.value)}><option>Pending</option><option>Processing</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select>
+        <select value={selected.status} onChange={(e) => updateStatus(selected.order_id, e.target.value as OrderStatus)}><option>Pending</option><option>Processing</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select>
       </div></div>}
     </div>
   )
