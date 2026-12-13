@@ -10,7 +10,7 @@
    mysql -u YOUR_MYSQL_USERNAME -p YOUR_DATABASE_NAME < schema.sql
    ```
 
-The schema file creates the `sellers`, `products`, `orders`, `order_items`, and `sessions` tables with their indexes, primary keys, and foreign-key relationships. The application does not create tables or run schema setup automatically.
+The schema file creates the `sellers`, `products`, `orders`, and `order_items` tables with their indexes, primary keys, and foreign-key relationships. The application does not create tables or run schema setup automatically.
 
 ## Run the backend
 
@@ -21,9 +21,9 @@ npm install
 npm run dev
 ```
 
-The backend verifies the MySQL connection and persistent session store before listening for HTTP requests. Set the exact frontend origin in `FRONTEND_URL` and your real database credentials in `.env` before starting it. In development, the server generates a temporary session secret if `SESSION_SECRET` is missing; sessions will be invalidated on restart. Set a long random `SESSION_SECRET` in `.env` to keep development sessions across restarts. Production startup requires `SESSION_SECRET` to be set. In production, serve the app over HTTPS so the secure, cross-site session cookie can be used.
+The backend verifies the MySQL connection before listening for HTTP requests. Set the exact frontend origin in `FRONTEND_URL`, a long random `JWT_SECRET`, and your real database credentials in `.env` before starting it. In development, a temporary token secret is generated if neither `JWT_SECRET` nor the legacy `SESSION_SECRET` is set; tokens are invalidated on restart. In production, configure `JWT_SECRET` (or retain the existing `SESSION_SECRET`). In production, serve the app over HTTPS so the secure, cross-site authentication cookie can be used.
 
-Sellers can create an account at `/signup` or sign in at `/login`. The API uses `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, and `POST /api/auth/logout`; authentication is stored in an HTTP-only MySQL-backed session cookie. Frontend API requests include the cookie automatically. Admin role assignment is not available through public registration.
+Sellers can create an account at `/signup` or sign in at `/login`. The API uses Passport Local for `POST /api/auth/register` and `POST /api/auth/login`, and Passport JWT for protected routes, `GET /api/auth/me`, and `POST /api/auth/logout`. JWTs are kept in an HTTP-only cookie and validated against the existing `sellers` table; no session table is used or created. Frontend API requests include the cookie automatically. Admin role assignment is not available through public registration.
 
 ## Indian competitor pricing
 

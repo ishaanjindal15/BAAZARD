@@ -1,6 +1,13 @@
 const bcrypt = require('bcrypt')
 const { pool } = require('../config/database')
-const { passport, toPublicSeller } = require('../config/passport')
+const {
+  passport,
+  toPublicSeller,
+  AUTH_COOKIE_NAME,
+  authCookieOptions,
+  clearAuthCookieOptions,
+  createAuthToken,
+} = require('../config/passport')
 
 async function registerSeller(req, res, next) {
   const body = req.body || {}
@@ -41,10 +48,8 @@ async function registerSeller(req, res, next) {
       phone: profile.phone,
     })
 
-    req.logIn(seller, (loginError) => {
-      if (loginError) return next(loginError)
-      return res.status(201).json({ seller })
-    })
+    res.cookie(AUTH_COOKIE_NAME, createAuthToken(seller.id), authCookieOptions())
+    return res.status(201).json({ seller })
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({ message: 'A seller with this email already exists.' })
@@ -58,28 +63,14 @@ function loginSeller(req, res, next) {
     if (error) return next(error)
     if (!seller) return res.status(401).json({ message: info?.message || 'Invalid email or password.' })
 
-    req.logIn(seller, (loginError) => {
-      if (loginError) return next(loginError)
-      return res.json({ seller })
-    })
+    res.cookie(AUTH_COOKIE_NAME, createAuthToken(seller.id), authCookieOptions())
+    return res.json({ seller })
   })(req, res, next)
 }
 
-function logoutSeller(req, res, next) {
-  req.logout((logoutError) => {
-    if (logoutError) return next(logoutError)
-
-    req.session.destroy((destroyError) => {
-      if (destroyError) return next(destroyError)
-      res.clearCookie('bazaard.sid', {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-        path: '/',
-      })
-      return res.json({ message: 'Logged out successfully' })
-    })
-  })
+function logoutSeller(_req, res) {
+  res.clearCookie(AUTH_COOKIE_NAME, clearAuthCookieOptions())
+  return res.json({ message: 'Logged out successfully' })
 }
 
 const getProfile = (req, res) => res.json({ seller: req.user })
